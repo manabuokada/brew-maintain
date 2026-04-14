@@ -1,0 +1,36 @@
+# brew-maintain 設定ファイルのテンプレート
+# 
+# 使用方法:
+#   cp config/brew-maintain-config.toml.example ~/.brew-maintain-config.toml
+#   vi ~/.brew-maintain-config.toml
+
+# タイムアウト設定（秒）
+[timeouts]
+brew_update = 300
+brew_upgrade = 600
+brew_upgrade_greedy = 300
+cleanup = 300
+autoremove = 180
+mas_upgrade = 300
+mise_upgrade = 300
+brew_doctor = 120
+
+# ディスク容量チェック（GB）
+[disk]
+min_free_gb = 5
+
+# ログ設定
+[logging]
+enable = true
+verbose = true
+
+# macOS通知設定
+[notifications]
+enable = true
+notify_on_success = true
+notify_on_error = true
+
+# 動作設定
+[behavior]
+dry_run = false
+skip_validation = false
