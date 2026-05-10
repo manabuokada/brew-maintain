@@ -47,7 +47,7 @@
 set -o pipefail
 
 # グローバル変数
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+#SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 LOCK_FILE="/tmp/brew-maintain.lock"
 TEMP_DIR=$(mktemp -d)
@@ -304,6 +304,7 @@ run_task() {
     ) &
 }
 
+
 # =====================================================================
 # メイン処理
 # =====================================================================
@@ -329,7 +330,6 @@ main() {
     fi
     
     # Sudo 認証
-    # TODO これ効いてるか確認が必要
     echo "🔐 Authenticating with sudo..."
     sudo -v || exit 1
     echo ""
@@ -342,56 +342,22 @@ main() {
     
     # タスク実行
     echo "⚙️  Executing tasks..."
-   
-# TODO 
-# - 並列までの対処
-# - バックアップ機能も追加
-# - エラーが起きた場合サバ立ててブラウザに出す
-# - On/Offを設定ファイルに移動
-# - エラーが起きた際問題解消の方法を提示するようにする。
-    
-    run_task "brew" \
-        "brew update;brew upgrade;brew upgrade --greedy;brew cleanup --prune=all;brew autoremove" \
-        "$DEFAULT_TIMEOUT_BREW_UPDATE"
 
-#    run_task "brew update" \
-#        "brew update" \
-#        "$DEFAULT_TIMEOUT_BREW_UPDATE"
-    
-#    run_task "brew upgrade" \
-#        "brew upgrade" \
-#        "$DEFAULT_TIMEOUT_BREW_UPGRADE"
-    
-#    run_task "brew upgrade --greedy" \
-#        "brew upgrade --greedy" \
-#        "$DEFAULT_TIMEOUT_BREW_UPGRADE_GREEDY"
-    
-#    run_task "brew cleanup" \
-#        "brew cleanup --prune=all" \
-#        "$DEFAULT_TIMEOUT_CLEANUP"
-    
-#    run_task "brew autoremove" \
-#        "brew autoremove" \
-#        "$DEFAULT_TIMEOUT_AUTOREMOVE"
-    
-    # オプショナルタスク
+    # Start brew update in background (capture PID)
     if command -v mas &>/dev/null; then
-        run_task "mas upgrade" \
-            "mas upgrade" \
-            "$DEFAULT_TIMEOUT_MAS_UPGRADE"
+        run_task "brew upgrade" "zsh ./scripts/brew-tasks.sh" "$DEFAULT_TIMEOUT_MAS_UPGRADE"
     fi
-    
+
+    # Start mas/mise using run_task (they run in background)
+    if command -v mas &>/dev/null; then
+        run_task "mas upgrade" "zsh ./scripts/mas-tasks.sh" "$DEFAULT_TIMEOUT_MAS_UPGRADE"
+    fi
+
     if command -v mise &>/dev/null; then
-        run_task "mise upgrade" \
-            "mise upgrade" \
-            "$DEFAULT_TIMEOUT_MISE_UPGRADE"
+        run_task "mise upgrade" "zsh ./scripts/mise-tasks.sh" "$DEFAULT_TIMEOUT_MISE_UPGRADE"
     fi
-    
-#    run_task "brew doctor" \
-#        "brew doctor || true" \
-#        "$DEFAULT_TIMEOUT_BREW_DOCTOR"
-    
-    # すべてのバックグラウンドプロセスの終了を待機
+
+    # Wait for any remaining background processes (mas/mise)
     wait
     
     echo ""
